@@ -15,6 +15,7 @@ const categorySchema = new mongoose.Schema(
     subCategories: [subCategorySchema],
     image: { type: String },
     banner: { type: String },
+    mobileBanner: { type: String },
     description: { type: String, trim: true }, 
     tag: { type: String, trim: true },
     showOnHome: { type: Boolean, default: true },
