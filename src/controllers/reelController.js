@@ -2,7 +2,8 @@ const Reel = require('../models/Reel')
 const { paginate, search, pickFilters, listResponse } = require('../utils/query')
 
 const FILTER_FIELDS = []
-const SORT = { order: 1, createdAt: 1 }
+// newest first: a new reel gets the highest order number, so it comes first
+const SORT = { order: -1, createdAt: -1 }
 
 // GET /  ?page=1&limit=20&q=text&active=true
 async function list(req, res) {

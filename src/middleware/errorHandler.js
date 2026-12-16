@@ -6,7 +6,10 @@ const errorHandler = (err, req, res, next) => {
   if (err.name === 'ValidationError') {
     return res.status(400).json({ message: err.message, fields: Object.keys(err.errors) })
   }
-  if (err.name === 'MulterError' || err.message === 'Only image or video files are allowed') {
+  if (err.code === 'LIMIT_FILE_SIZE') {
+    return res.status(400).json({ message: 'File is too large. Videos can be up to 10 MB and images up to 2 MB.' })
+  }
+  if (err.name === 'MulterError' ||err.message === 'Only image or video files are allowed') {
     return res.status(400).json({ message: err.message })
   }
   if (err.name === 'CastError') return res.status(400).json({ message: `Invalid ${err.path}` })

@@ -2,7 +2,7 @@ const multer = require('multer')
 
 const MB = 1024 * 1024
 const MAX_IMAGE_SIZE = 2 * MB
-const MAX_VIDEO_SIZE = 100 * MB
+const MAX_VIDEO_SIZE = 10 * MB
 const MAX_FILES = 10
 
 // files are kept in memory, then sent to Cloudflare R2 by the upload controller

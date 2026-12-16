@@ -1,7 +1,8 @@
 const CustomJewellery = require('../models/CustomJewellery')
 const { paginate, search, listResponse } = require('../utils/query')
 
-const SORT = { order: 1, createdAt: 1 }
+// newest first: a new item gets the highest order number, so it comes first
+const SORT = { order: -1, createdAt: -1 }
 
 // GET /  ?page=1&limit=20&q=text&active=true
 async function list(req, res) {
