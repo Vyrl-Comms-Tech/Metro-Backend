@@ -48,6 +48,8 @@ const productSchema = new mongoose.Schema(
 
     pendantType: { type: String, trim: true, index: true },
 
+    active: { type: Boolean, default: true, index: true }, // inactive products are hidden on the website
+
     variants: [variantSchema],
     sourceUrl: { type: String, trim: true },
   },

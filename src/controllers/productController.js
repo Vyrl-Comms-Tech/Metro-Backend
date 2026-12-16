@@ -36,6 +36,9 @@ function listFilter(query) {
     const chosen = filter.category
     filter.category = { ...(chosen && (typeof chosen === 'string' ? { $in: [chosen] } : chosen)), $nin: notCategory }
   }
+  const active = String(query.active ?? '').toLowerCase()
+  if (active === 'false') filter.active = false
+  else if (active !== 'all') filter.active = { $ne: false }
 
   if (query.q) filter['variants.name'] = wordMatch(query.q)
   for (const field of RANGE_FIELDS) {
@@ -81,23 +84,10 @@ async function list(req, res) {
   const card = flag(req.query.cardDetails)
   const sort = req.query.sort
 
-  const [products, variationTotal, variantGroups] = await Promise.all([
-    Product.countDocuments(filter),
-    Product.aggregate([
-      { $match: filter },
-      { $unwind: '$variants' },
-      { $match: variantMatch },
-      { $count: 'n' },
-    ]),
-    Product.aggregate([
-      { $match: filter },
-      { $group: { _id: { $size: { $ifNull: ['$variants', []] } }, products: { $sum: 1 } } },
-      { $sort: { _id: 1 } },
-    ]),
-  ])
-  const variantBreakdown = variantGroups.map((g) => ({ variants: g._id, products: g.products }))
-  const variations = variationTotal[0]?.n ?? 0
-  const total = perVariation ? variations : products
+  // only the count the list needs; the product / variation totals have their own route (GET /stats)
+  const total = perVariation
+    ? (await Product.aggregate([{ $match: filter }, { $unwind: '$variants' }, { $match: variantMatch }, { $count: 'n' }]))[0]?.n ?? 0
+    : await Product.countDocuments(filter)
 
   let items
   if (perVariation) {
@@ -160,15 +150,27 @@ async function list(req, res) {
   if (perVariation) items = items.map(withTitle('variationCarat'))
   else if (card) items = items.map(withTitle('firstCarat'))
 
+  res.json(listResponse(items, total, paging))
+}
+
+// GET /stats  (same filters as getAll, active products only): how many products match, and how many have 1, 2, 3... variations
+async function stats(req, res) {
+  const filter = listFilter({ ...req.query, active: 'true' })
+  const groups = await Product.aggregate([
+    { $match: filter },
+    { $group: { _id: { $size: { $ifNull: ['$variants', []] } }, products: { $sum: 1 } } },
+    { $sort: { _id: 1 } },
+  ])
+  const variantBreakdown = groups.map((g) => ({ variants: g._id, products: g.products }))
   res.json({
-    ...listResponse(items, total, paging),
-    totalProducts: products,
+    totalProducts: variantBreakdown.reduce((n, g) => n + g.products, 0),
     totalVariants: variantBreakdown.reduce((n, g) => n + g.variants * g.products, 0),
     variantBreakdown,
   })
 }
 
 const FACETS = {
+  subCategory: { field: 'subCategory', params: ['subCategory'] },
   gender: { field: 'gender', params: ['gender'] },
   ringCovering: { field: 'ringCovering', params: ['ringCovering'] },
   style: { field: 'style', params: ['style'] },
@@ -220,7 +222,7 @@ async function getOne(req, res) {
 
 // GET /slug/:slug  (the product that has a variation with this slug)
 async function getBySlug(req, res) {
-  const doc = await Product.findOne({ 'variants.slug': req.params.slug })
+  const doc = await Product.findOne({ 'variants.slug': req.params.slug, active: { $ne: false } })
   if (!doc) return res.status(404).json({ message: 'Product not found' })
   res.json(doc)
 }
@@ -285,6 +287,7 @@ async function suggestions(req, res) {
 
   const [products, names, categories] = await Promise.all([
     Product.aggregate([
+      { $match: { active: { $ne: false } } },
       { $unwind: '$variants' },
       { $match: { 'variants.name': nameMatch } },
       { $sort: { _id: 1 } },
@@ -304,7 +307,7 @@ async function suggestions(req, res) {
       },
     ]),
     Product.aggregate([
-      { $match: { name: nameMatch } },
+      { $match: { name: nameMatch, active: { $ne: false } } },
       { $group: { _id: { $toLower: '$name' }, count: { $sum: 1 } } },
     ]),
     Category.find({}, 'title slug subCategories').lean(),
@@ -349,4 +352,4 @@ async function removeMany(req, res) {
   res.json({ message: `${deletedCount} products deleted`, deletedCount })
 }
 
-module.exports = { list, filters, getOne, getBySlug, create, update, remove, removeMany, getCaratData, suggestions }
+module.exports = { list, stats, filters, getOne, getBySlug, create, update, remove, removeMany, getCaratData, suggestions }

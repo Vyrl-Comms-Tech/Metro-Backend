@@ -4,6 +4,7 @@ const controller = require('../controllers/productController')
 const router = Router()
 
 router.get('/getAll', controller.list)
+router.get('/stats', controller.stats)
 router.get('/filters', controller.filters)
 router.get('/getcaratvalues', controller.getCaratData)
 router.post('/create', controller.create)

@@ -1,5 +1,5 @@
 // Dubai retail gold rate per gram in AED, with no markup. 24K to 18K come from the source as sent;
-// the source has no 14K, so it is worked out from 24K by purity (14/24)
+// the source has no 14K, so it is worked out from 18K (14/18), which keeps the premium on lower karats
 const SOURCE_URL = 'https://mazimo.ae/api/gold'
 const CACHE_MS = 5 * 60 * 1000
 const RETRY_MS = 60 * 1000 
@@ -20,7 +20,7 @@ async function requestRates() {
     throw new Error('Gold price source sent an unexpected response')
   }
   const rates = KARATS.map((karat, i) => ({ label: `${karat}K GOLD`, aed: body.k[i] }))
-  rates.push({ label: '14K GOLD', aed: +((body.k[0] * 14) / 24).toFixed(2) })
+  rates.push({ label: '14K GOLD', aed: +((body.k[3] * 14) / 18).toFixed(2) })
 
   return {
     rates,
